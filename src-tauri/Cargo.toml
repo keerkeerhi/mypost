@@ -1,6 +1,6 @@
 [package]
 name = "mypost-client"
-version = "0.1.0"
+version = "0.1.1"
 description = "A local-first API development and testing client"
 authors = ["keerkeerhi"]
 edition = "2021"
