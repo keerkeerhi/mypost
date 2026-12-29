@@ -1,0 +1,102 @@
+name: Release Mypost desktop installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag, for example v0.1.0
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            target: ""
+            args: --bundles nsis
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin --bundles dmg
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            args: --target x86_64-apple-darwin --bundles dmg
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Verify release version
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          EXPECTED="${RELEASE_TAG#v}"
+          ACTUAL="$(node -p "require('./package.json').version")"
+          TAURI_VERSION="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          if [ "$EXPECTED" != "$ACTUAL" ] || [ "$EXPECTED" != "$TAURI_VERSION" ]; then
+            echo "Tag ($RELEASE_TAG), package.json ($ACTUAL) and tauri.conf.json ($TAURI_VERSION) must match."
+            exit 1
+          fi
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install Rust target
+        if: matrix.target != ''
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Generate changelog
+        shell: bash
+        run: |
+          git config --global i18n.logOutputEncoding utf-8
+          git config --global core.quotepath false
+          git fetch --tags --force
+          PREV_TAG="$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)"
+          LOGS=""
+          if [ -n "$PREV_TAG" ]; then
+            LOGS="$(git log --pretty=format:'- %s' "$PREV_TAG..HEAD" 2>/dev/null || true)"
+          fi
+          if [ -z "$LOGS" ]; then LOGS="$(git log --pretty=format:'- %s' -20 2>/dev/null || true)"; fi
+          if [ -z "$LOGS" ]; then LOGS="- 版本更新"; fi
+          {
+            echo 'RELEASE_BODY<<CHANGELOG_END'
+            echo "$LOGS"
+            echo 'CHANGELOG_END'
+          } >> "$GITHUB_ENV"
+
+      - name: Build and publish GitHub Release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          releaseName: Mypost ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          releaseBody: ${{ env.RELEASE_BODY || '版本更新' }}
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+          uploadUpdaterSignatures: true
+          retryAttempts: 3
+          args: ${{ matrix.args }}

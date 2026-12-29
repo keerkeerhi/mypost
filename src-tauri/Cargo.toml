@@ -1,0 +1,25 @@
+[package]
+name = "mypost-client"
+version = "0.1.0"
+description = "A local-first API development and testing client"
+authors = ["keerkeerhi"]
+edition = "2021"
+
+[lib]
+name = "mypost_client_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-process = "2"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.8.6", default-features = false, features = ["sqlite", "runtime-tokio-rustls", "migrate", "macros"] }
+uuid = { version = "1", features = ["v4"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "brotli", "deflate", "multipart", "cookies"] }
+base64 = "0.22"
+tokio = { version = "1", features = ["time"] }
