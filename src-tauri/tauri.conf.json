@@ -52,7 +52,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk2NTI0RjAxNzUzREY0MTEKUldRUjlEMTFBVTlTbHRUTUhKTVplZzQ0WlpXcW55UHUxQVhEZlhudGEyaHdSdTd5RDFCczRyQ1oK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY5MTAwRDdFNTBFRTJBMTQKUldRVUt1NVFmZzBRYWVnRllXa21LajRPTlo5dVZKZXB3UGJiWm1xdUUrUG9oSW5qTVZadUYzVnIK",
       "endpoints": [
         "https://github.com/keerkeerhi/mypost/releases/latest/download/latest.json"
       ]
